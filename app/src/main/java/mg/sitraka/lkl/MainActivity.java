@@ -814,6 +814,33 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Famaritana feno ny telovolana (azo vakiana manontolo ; sintonina midina na tsindrio ivelany hanakatona). */
+    void showDescription(String title, String descHtml) {
+        final Dialog dlg = newSheet(false);
+        final SwipeSheet root = new SwipeSheet(this);
+        root.setBackgroundDrawable(topRounded(C_SHEET, dp(26)));
+        root.setPadding(dp(22), dp(4), dp(22), dp(22));
+        root.addView(handleBox(), new LinearLayout.LayoutParams(MATCH, dp(36)));
+        root.onDismiss = dlg::dismiss;
+        root.addView(tv(title, 19, C_TEXT, true), lpm(MATCH, WRAP, 0, 0, 0, dp(12)));
+        ScrollView sv = new ScrollView(this);
+        String h = descHtml == null ? "" : descHtml;
+        if (!h.contains("<")) h = h.replace("\n", "<br>");
+        SpannableStringBuilder sb = new SpannableStringBuilder(fromHtml(h));
+        while (sb.length() > 0 && Character.isWhitespace(sb.charAt(sb.length() - 1))) sb.delete(sb.length() - 1, sb.length());
+        TextView body = new JTextView(this);
+        body.setText(sb);
+        body.setTextColor(C_TEXT);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, mTextSp);
+        body.setLineSpacing(dp(4), 1f);
+        justify(body);
+        body.setTextIsSelectable(true);
+        sv.addView(body, new FrameLayout.LayoutParams(MATCH, WRAP));
+        root.addView(sv, new LinearLayout.LayoutParams(MATCH, WRAP));
+        root.scroller = sv;
+        showSheet(dlg, root, WRAP);
+    }
+
     View handleBox() {
         FrameLayout f = new FrameLayout(this);
         View bar = new View(this);
@@ -921,7 +948,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", "EDSmg/2.4 Android");
+                c.setRequestProperty("User-Agent", "EDSmg/2.6 Android");
                 c.setRequestProperty("Accept", "application/json");
                 int code = c.getResponseCode();
                 if (code != 200) {
@@ -1180,11 +1207,8 @@ public class MainActivity extends Activity {
         more.setTypeface(null, Typeface.ITALIC);
         more.setVisibility(View.GONE);
         ht.addView(more, lpm(WRAP, WRAP, 0, dp(4), 0, 0));
-        more.setOnClickListener(v -> {
-            boolean expanded = heroDesc.getMaxLines() > 3;
-            heroDesc.setMaxLines(expanded ? 3 : 100);
-            more.setText(expanded ? "Hijery bebe kokoa" : "Hanafina");
-        });
+        more.setOnClickListener(v -> showDescription(heroTitle.getText().toString(), String.valueOf(heroDesc.getTag())));
+        heroDesc.setOnClickListener(v -> showDescription(heroTitle.getText().toString(), String.valueOf(heroDesc.getTag())));
 
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -1266,6 +1290,7 @@ public class MainActivity extends Activity {
                 String dtext = plain(desc);
                 if (!dtext.isEmpty()) {
                     heroDesc.setText(dtext);
+                    heroDesc.setTag(desc);
                     more.setVisibility(View.VISIBLE);
                 }
                 list.removeAllViews();
@@ -1671,7 +1696,7 @@ public class MainActivity extends Activity {
         LinearLayout at = new LinearLayout(this);
         at.setOrientation(LinearLayout.VERTICAL);
         at.addView(tv("Momba ny app", 16, 0xFFFFFFFF, true));
-        at.addView(tv("EDS mg · v2.4", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
+        at.addView(tv("EDS mg · v2.6", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
         about.addView(at, lpm(0, WRAP, dp(14), 0, 0, 0));
         ((LinearLayout.LayoutParams) at.getLayoutParams()).weight = 1f;
         about.addView(new Ico(this, Ico.CHEV), new LinearLayout.LayoutParams(dp(20), dp(20)));
@@ -1726,7 +1751,7 @@ public class MainActivity extends Activity {
         TextView name = tv("EDS mg", 26, 0xFFFFFFFF, true);
         banner.addView(name, lpm(WRAP, WRAP, 0, dp(12), 0, 0));
         banner.addView(tv("Lesona Kilasy Lehibe", 14, 0xE6FFFFFF, false), lpm(WRAP, WRAP, 0, dp(2), 0, 0));
-        banner.addView(tv("Dikan-teny 2.4", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
+        banner.addView(tv("Dikan-teny 2.6", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
         box.addView(banner, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         TextView msg = tv("Lesona isan'andro amin'ny teny malagasy, azo vakiana offline aorian'ny fanavaozana "

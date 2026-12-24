@@ -10,8 +10,8 @@ android {
         applicationId "mg.sitraka.lkl"
         minSdk 21
         targetSdk 34
-        versionCode 7
-        versionName "2.5"
+        versionCode 8
+        versionName "2.6"
     }
 
     compileOptions {
@@ -19,13 +19,24 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    signingConfigs {
+        shared {
+            storeFile file('eds-mg.keystore')
+            storeType 'pkcs12'
+            storePassword 'edsmg2026'
+            keyAlias 'edsmg'
+            keyPassword 'edsmg2026'
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig signingConfigs.shared
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
         }
         debug {
-            applicationIdSuffix ".debug"
+            signingConfig signingConfigs.shared
         }
     }
 
