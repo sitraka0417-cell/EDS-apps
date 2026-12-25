@@ -27,6 +27,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.Html;
+import android.text.Layout;
 import android.text.InputType;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
@@ -437,7 +438,7 @@ public class MainActivity extends Activity {
     }
 
     TextView tv(String t, float sp, int color, boolean bold) {
-        TextView v = new TextView(this);
+        TextView v = new JTextView(this);
         v.setText(t);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         v.setTextColor(color);
@@ -611,6 +612,48 @@ public class MainActivity extends Activity {
                     break;
             }
             cv.restore();
+        }
+    }
+
+    /** TextView misy fandrafetana (justify) ataon'ny app mihitsy : mitaky "word spacing" isaky ny andalana. */
+    static class JTextView extends TextView {
+        boolean justify = false;
+
+        JTextView(Context c) { super(c); }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            Layout l = getLayout();
+            if (!justify || l == null || l.getLineCount() < 2) {
+                super.onDraw(canvas);
+                return;
+            }
+            TextPaint p = getPaint();
+            CharSequence text = l.getText();
+            float avail = getWidth() - getTotalPaddingLeft() - getTotalPaddingRight();
+            int lines = l.getLineCount();
+            int top0 = getExtendedPaddingTop();
+            float maxExtra = getTextSize() * 0.9f;
+            for (int i = 0; i < lines; i++) {
+                int s = l.getLineStart(i), e = l.getLineEnd(i);
+                float extra = 0f;
+                if (i < lines - 1 && e > s && text.charAt(e - 1) != '\n') {
+                    int end = e;
+                    while (end > s && Character.isWhitespace(text.charAt(end - 1))) end--;
+                    int spaces = 0;
+                    for (int k = s; k < end; k++) {
+                        char ch = text.charAt(k);
+                        if (ch == ' ' || ch == '\u00A0') spaces++;
+                    }
+                    if (spaces > 0) extra = Math.min(maxExtra, Math.max(0f, (avail - l.getLineMax(i)) / spaces));
+                }
+                canvas.save();
+                canvas.clipRect(0, top0 + l.getLineTop(i), getWidth(), top0 + l.getLineBottom(i));
+                p.setWordSpacing(extra);
+                super.onDraw(canvas);
+                canvas.restore();
+            }
+            p.setWordSpacing(0f);
         }
     }
 
@@ -2430,11 +2473,11 @@ public class MainActivity extends Activity {
     }
 
     void justify(TextView t) {
-        if (Build.VERSION.SDK_INT >= 26) t.setJustificationMode(android.text.Layout.JUSTIFICATION_MODE_INTER_WORD);
+        if (t instanceof JTextView) ((JTextView) t).justify = true;
     }
 
     TextView bodyView(SpannableStringBuilder sb, int color, int sp, final String hlKey) {
-        final TextView t = new TextView(this);
+        final TextView t = new JTextView(this);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setLineSpacing(dp(4), 1f);
@@ -2659,7 +2702,7 @@ public class MainActivity extends Activity {
                 }
                 for (String[] r : res) {
                     body.addView(tv(r[0], mTextSp, C_ACCENT, true), lpm(MATCH, WRAP, 0, dp(6), 0, dp(6)));
-                    TextView t = new TextView(this);
+                    TextView t = new JTextView(this);
                     t.setText(r[1].isEmpty() ? "(tsy hita ny andininy)" : numbered(r[1], C_GOLD));
                     t.setTextColor(C_TEXT);
                     t.setTextSize(TypedValue.COMPLEX_UNIT_SP, mTextSp);
