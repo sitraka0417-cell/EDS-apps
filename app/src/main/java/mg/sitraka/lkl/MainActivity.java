@@ -1009,7 +1009,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", "EDSmg/2.8 Android");
+                c.setRequestProperty("User-Agent", "EDSmg/2.9 Android");
                 c.setRequestProperty("Accept", "application/json");
                 int code = c.getResponseCode();
                 if (code != 200) {
@@ -1264,8 +1264,9 @@ public class MainActivity extends Activity {
         heroDesc.setEllipsize(TextUtils.TruncateAt.END);
         heroDesc.setLineSpacing(dp(2), 1f);
         ht.addView(heroDesc, lpm(MATCH, WRAP, 0, dp(16), 0, 0));
-        final TextView more = tv("Hijery bebe kokoa", 14, 0xFFFFFFFF, false);
-        more.setTypeface(null, Typeface.ITALIC);
+        final TextView more = tv("Hijery bebe kokoa  ›", 15, 0xFFFFD166, true);
+        more.setPaintFlags(more.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        more.setPadding(dp(14), dp(8), dp(14), dp(8));
         more.setVisibility(View.GONE);
         ht.addView(more, lpm(WRAP, WRAP, 0, dp(4), 0, 0));
         more.setOnClickListener(v -> showDescription(heroTitle.getText().toString(), String.valueOf(heroDesc.getTag())));
@@ -1757,7 +1758,7 @@ public class MainActivity extends Activity {
         LinearLayout at = new LinearLayout(this);
         at.setOrientation(LinearLayout.VERTICAL);
         at.addView(tv("Momba ny app", 16, 0xFFFFFFFF, true));
-        at.addView(tv("EDS mg · v2.8", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
+        at.addView(tv("EDS mg · v2.9", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
         about.addView(at, lpm(0, WRAP, dp(14), 0, 0, 0));
         ((LinearLayout.LayoutParams) at.getLayoutParams()).weight = 1f;
         about.addView(new Ico(this, Ico.CHEV), new LinearLayout.LayoutParams(dp(20), dp(20)));
@@ -1812,7 +1813,7 @@ public class MainActivity extends Activity {
         TextView name = tv("EDS mg", 26, 0xFFFFFFFF, true);
         banner.addView(name, lpm(WRAP, WRAP, 0, dp(12), 0, 0));
         banner.addView(tv("Lesona Kilasy Lehibe", 14, 0xE6FFFFFF, false), lpm(WRAP, WRAP, 0, dp(2), 0, 0));
-        banner.addView(tv("Dikan-teny 2.8", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
+        banner.addView(tv("Dikan-teny 2.9", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
         box.addView(banner, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         TextView msg = tv("Lesona isan'andro amin'ny teny malagasy, azo vakiana offline aorian'ny fanavaozana "
