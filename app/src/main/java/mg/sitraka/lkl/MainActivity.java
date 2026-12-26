@@ -206,6 +206,7 @@ public class MainActivity extends Activity {
         mPrefs = getSharedPreferences("lkl_prefs", MODE_PRIVATE);
         mSokajy = mPrefs.getInt("sokajy", 0);
         mTextSp = mPrefs.getInt("tsize", 18);
+        JTextView.ENABLED = mPrefs.getBoolean("justify", true);
         System.setProperty("http.maxConnections", "16");
         applyAppTheme(mPrefs.getBoolean("dark", true));
         applyTheme(false, 0);
@@ -616,69 +617,61 @@ public class MainActivity extends Activity {
     }
 
     /** TextView misy fandrafetana (justify) ataon'ny app mihitsy : mitaky "word spacing" isaky ny andalana. */
+    /** TextView misy justify : ny teny tsirairay no afindra mba hameno ny sakan'ny andalana
+     *  (avy amin'ny refy marina an'ny Layout, ka tsy mety hihoatra ny sisiny). */
     static class JTextView extends TextView {
+        static boolean ENABLED = true;
         boolean justify = false;
-        private Layout cacheLayout;
-        private float[] cacheExtra;
-        private int cacheW = -1;
 
         JTextView(Context c) { super(c); }
 
-        /** Kajy ny elanelana isaky ny andalana araka ny refy marina (miaraka amin'ny spans). */
-        private void compute(Layout l, float avail) {
-            TextPaint p = getPaint();
-            CharSequence text = l.getText();
-            int lines = l.getLineCount();
-            float[] ex = new float[lines];
-            float maxExtra = getTextSize() * 0.9f;
-            float old = p.getWordSpacing();
-            for (int i = 0; i < lines - 1; i++) {
-                int s = l.getLineStart(i), e = l.getLineEnd(i);
-                if (e <= s || text.charAt(e - 1) == '\n') continue;
-                int end = e;
-                while (end > s && Character.isWhitespace(text.charAt(end - 1))) end--;
-                int spaces = 0;
-                for (int k = s; k < end; k++) {
-                    char ch = text.charAt(k);
-                    if (ch == ' ' || ch == '\u00A0') spaces++;
-                }
-                if (spaces == 0 || end <= s) continue;
-                p.setWordSpacing(0f);
-                float base = Layout.getDesiredWidth(text, s, end, p);
-                float want = avail - 2f - base;
-                if (want <= 0f) continue;
-                float extra = Math.min(maxExtra, want / spaces);
-                p.setWordSpacing(extra);
-                float gained = Layout.getDesiredWidth(text, s, end, p) - base;
-                if (gained > want + 0.5f) extra = extra * want / gained;   // raha mihoatra, ahena
-                ex[i] = Math.max(0f, Math.min(maxExtra, extra));
-            }
-            p.setWordSpacing(old);
-            cacheLayout = l;
-            cacheExtra = ex;
-            cacheW = (int) avail;
-        }
+        private static boolean isSp(char ch) { return ch == ' ' || ch == '\u00A0'; }
 
         @Override
         protected void onDraw(Canvas canvas) {
             Layout l = getLayout();
-            if (!justify || l == null || l.getLineCount() < 2) {
+            if (!ENABLED || !justify || l == null || l.getLineCount() < 2) {
                 super.onDraw(canvas);
                 return;
             }
-            TextPaint p = getPaint();
-            float avail = getWidth() - getTotalPaddingLeft() - getTotalPaddingRight();
-            if (cacheLayout != l || cacheW != (int) avail || cacheExtra == null) compute(l, avail);
+            CharSequence text = l.getText();
             int lines = l.getLineCount();
+            float avail = getWidth() - getCompoundPaddingLeft() - getCompoundPaddingRight();
+            int padL = getCompoundPaddingLeft();
             int top0 = getExtendedPaddingTop();
+            float maxExtra = getTextSize() * 0.9f;
             for (int i = 0; i < lines; i++) {
-                canvas.save();
-                canvas.clipRect(0, top0 + l.getLineTop(i), getWidth(), top0 + l.getLineBottom(i));
-                p.setWordSpacing(i < cacheExtra.length ? cacheExtra[i] : 0f);
-                super.onDraw(canvas);
-                canvas.restore();
+                int s = l.getLineStart(i), e = l.getLineEnd(i);
+                int top = top0 + l.getLineTop(i), bot = top0 + l.getLineBottom(i);
+                boolean last = i == lines - 1 || e <= s || text.charAt(e - 1) == '\n';
+                int end = e;
+                while (end > s && Character.isWhitespace(text.charAt(end - 1))) end--;
+                int spaces = 0;
+                for (int k = s; k < end; k++) if (isSp(text.charAt(k))) spaces++;
+                float slack = avail - l.getLineMax(i);
+                if (last || spaces == 0 || slack < 1f) {
+                    canvas.save();
+                    canvas.clipRect(0, top, getWidth(), bot);
+                    super.onDraw(canvas);
+                    canvas.restore();
+                    continue;
+                }
+                float extra = Math.min(slack / spaces, maxExtra);
+                int k = s, shifts = 0;
+                while (k < end) {
+                    int ws = k;
+                    while (k < end && !isSp(text.charAt(k))) k++;
+                    int we = k;
+                    float x0 = l.getPrimaryHorizontal(ws);
+                    float x1 = we < end ? l.getPrimaryHorizontal(we) : l.getLineMax(i);
+                    canvas.save();
+                    canvas.translate(shifts * extra, 0f);
+                    canvas.clipRect(padL + x0 - 2f, top, padL + x1 + 2f, bot);
+                    super.onDraw(canvas);
+                    canvas.restore();
+                    while (k < end && isSp(text.charAt(k))) { k++; shifts++; }
+                }
             }
-            p.setWordSpacing(0f);
         }
     }
 
@@ -1016,7 +1009,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", "EDSmg/2.7 Android");
+                c.setRequestProperty("User-Agent", "EDSmg/2.8 Android");
                 c.setRequestProperty("Accept", "application/json");
                 int code = c.getResponseCode();
                 if (code != 200) {
@@ -1764,7 +1757,7 @@ public class MainActivity extends Activity {
         LinearLayout at = new LinearLayout(this);
         at.setOrientation(LinearLayout.VERTICAL);
         at.addView(tv("Momba ny app", 16, 0xFFFFFFFF, true));
-        at.addView(tv("EDS mg · v2.7", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
+        at.addView(tv("EDS mg · v2.8", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
         about.addView(at, lpm(0, WRAP, dp(14), 0, 0, 0));
         ((LinearLayout.LayoutParams) at.getLayoutParams()).weight = 1f;
         about.addView(new Ico(this, Ico.CHEV), new LinearLayout.LayoutParams(dp(20), dp(20)));
@@ -1819,7 +1812,7 @@ public class MainActivity extends Activity {
         TextView name = tv("EDS mg", 26, 0xFFFFFFFF, true);
         banner.addView(name, lpm(WRAP, WRAP, 0, dp(12), 0, 0));
         banner.addView(tv("Lesona Kilasy Lehibe", 14, 0xE6FFFFFF, false), lpm(WRAP, WRAP, 0, dp(2), 0, 0));
-        banner.addView(tv("Dikan-teny 2.7", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
+        banner.addView(tv("Dikan-teny 2.8", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
         box.addView(banner, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         TextView msg = tv("Lesona isan'andro amin'ny teny malagasy, azo vakiana offline aorian'ny fanavaozana "
@@ -2170,6 +2163,18 @@ public class MainActivity extends Activity {
         row.addView(sb, new LinearLayout.LayoutParams(0, WRAP, 1f));
         row.addView(tv("A", 26, C_MUTED, true));
         box.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
+        final TextView jt = tv(JTextView.ENABLED ? "Justify : mandeha" : "Justify : tsy mandeha", 14, 0xFFFFFFFF, true);
+        jt.setGravity(Gravity.CENTER);
+        jt.setBackgroundDrawable(rr(JTextView.ENABLED ? C_ACCENT : (mDark ? 0xFF2B2C3A : 0xFFB8BBC9), dp(20)));
+        jt.setPadding(dp(16), dp(10), dp(16), dp(10));
+        jt.setOnClickListener(v -> {
+            JTextView.ENABLED = !JTextView.ENABLED;
+            mPrefs.edit().putBoolean("justify", JTextView.ENABLED).apply();
+            jt.setText(JTextView.ENABLED ? "Justify : mandeha" : "Justify : tsy mandeha");
+            jt.setBackgroundDrawable(rr(JTextView.ENABLED ? C_ACCENT : (mDark ? 0xFF2B2C3A : 0xFFB8BBC9), dp(20)));
+            renderCurrentDay();
+        });
+        box.addView(jt, lpm(MATCH, WRAP, 0, dp(14), 0, 0));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 mTextSp = 14 + progress;
