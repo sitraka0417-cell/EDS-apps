@@ -7,6 +7,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -79,3 +82,16 @@ jobs:
         run: |
           echo "=== APK outputs ==="
           find app/build/outputs -name "*.apk" -exec ls -lh {} \; 2>/dev/null || echo "No APKs found"
+
+      - name: Rename release APK
+        run: cp app/build/outputs/apk/release/app-release.apk EDS-mg.apk
+
+      - name: Publish direct download link
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: EDS mg (dernière version)
+          body: Dernière version de EDS mg (APK).
+          files: EDS-mg.apk
+          make_latest: true
