@@ -875,6 +875,35 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Markdown kely (###, paragrafy, *italique*, **gras**) -> HTML. */
+    String mdToHtml(String md) {
+        String t = md.replace("\r", "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        StringBuilder out = new StringBuilder();
+        StringBuilder para = new StringBuilder();
+        for (String line : t.split("\n")) {
+            String ln = line.trim();
+            if (ln.isEmpty()) {
+                if (para.length() > 0) { out.append("<p>").append(para).append("</p>"); para.setLength(0); }
+                continue;
+            }
+            int lv = 0;
+            while (lv < ln.length() && ln.charAt(lv) == '#') lv++;
+            if (lv > 0 && lv <= 6 && ln.length() > lv && ln.charAt(lv) == ' ') {
+                if (para.length() > 0) { out.append("<p>").append(para).append("</p>"); para.setLength(0); }
+                out.append("<h").append(lv).append(">").append(ln.substring(lv + 1).trim())
+                        .append("</h").append(lv).append(">");
+                continue;
+            }
+            if (para.length() > 0) para.append("<br>");
+            para.append(ln);
+        }
+        if (para.length() > 0) out.append("<p>").append(para).append("</p>");
+        String h = out.toString();
+        h = h.replaceAll("\\*\\*(.+?)\\*\\*", "<b>$1</b>");
+        h = h.replaceAll("(?<![\\*\\w])\\*(?=\\S)(.+?)(?<=\\S)\\*(?![\\*\\w])", "<i>$1</i>");
+        return h;
+    }
+
     /** Famaritana feno ny telovolana (azo vakiana manontolo ; sintonina midina na tsindrio ivelany hanakatona). */
     void showDescription(String title, String descHtml) {
         final Dialog dlg = newSheet(false);
@@ -886,7 +915,7 @@ public class MainActivity extends Activity {
         root.addView(tv(title, 19, C_TEXT, true), lpm(MATCH, WRAP, 0, 0, 0, dp(12)));
         ScrollView sv = new ScrollView(this);
         String h = descHtml == null ? "" : descHtml;
-        if (!h.contains("<")) h = h.replace("\n", "<br>");
+        if (!h.contains("<")) h = mdToHtml(h);
         SpannableStringBuilder sb = new SpannableStringBuilder(fromHtml(h));
         while (sb.length() > 0 && Character.isWhitespace(sb.charAt(sb.length() - 1))) sb.delete(sb.length() - 1, sb.length());
         TextView body = new JTextView(this);
@@ -1009,7 +1038,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", "EDSmg/2.9 Android");
+                c.setRequestProperty("User-Agent", "EDSmg/2.10 Android");
                 c.setRequestProperty("Accept", "application/json");
                 int code = c.getResponseCode();
                 if (code != 200) {
@@ -1325,19 +1354,21 @@ public class MainActivity extends Activity {
             }
             String qj = fetchApi(cur.id + "/index.json", LIST_AGE);
             final List<Lesson> lessons = qj == null ? new ArrayList<Lesson>() : parseLessons(qj);
-            String d = cur.desc, cv = cur.cover;
+            String d = cur.desc, cv = cur.cover, intro = "";
             try {
                 if (qj != null) {
                     JSONObject qo = new JSONObject(qj).optJSONObject("quarterly");
                     if (qo != null) {
                         String dd = qo.optString("description", "");
                         if (!dd.isEmpty()) d = dd;
+                        String in2 = qo.optString("introduction", "");
+                        if (!in2.isEmpty()) intro = in2;
                         String c2 = qo.optString("cover", "");
                         if (!c2.isEmpty()) cv = c2;
                     }
                 }
             } catch (Exception ignored) { }
-            final String desc = d, cover = cv;
+            final String desc = d, cover = cv, full = intro.isEmpty() ? d : intro;
             mQColorP = qj == null ? 0 : quarterColor(qj);
             mQuarters = qs;
             mLessons = lessons;
@@ -1352,7 +1383,7 @@ public class MainActivity extends Activity {
                 String dtext = plain(desc);
                 if (!dtext.isEmpty()) {
                     heroDesc.setText(dtext);
-                    heroDesc.setTag(desc);
+                    heroDesc.setTag(full);
                     more.setVisibility(View.VISIBLE);
                 }
                 list.removeAllViews();
@@ -1758,7 +1789,7 @@ public class MainActivity extends Activity {
         LinearLayout at = new LinearLayout(this);
         at.setOrientation(LinearLayout.VERTICAL);
         at.addView(tv("Momba ny app", 16, 0xFFFFFFFF, true));
-        at.addView(tv("EDS mg · v2.9", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
+        at.addView(tv("EDS mg · v2.10", 12, 0xCCFFFFFF, false), lpm(MATCH, WRAP, 0, dp(2), 0, 0));
         about.addView(at, lpm(0, WRAP, dp(14), 0, 0, 0));
         ((LinearLayout.LayoutParams) at.getLayoutParams()).weight = 1f;
         about.addView(new Ico(this, Ico.CHEV), new LinearLayout.LayoutParams(dp(20), dp(20)));
@@ -1813,7 +1844,7 @@ public class MainActivity extends Activity {
         TextView name = tv("EDS mg", 26, 0xFFFFFFFF, true);
         banner.addView(name, lpm(WRAP, WRAP, 0, dp(12), 0, 0));
         banner.addView(tv("Lesona Kilasy Lehibe", 14, 0xE6FFFFFF, false), lpm(WRAP, WRAP, 0, dp(2), 0, 0));
-        banner.addView(tv("Dikan-teny 2.9", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
+        banner.addView(tv("Dikan-teny 2.10", 12, 0xB3FFFFFF, false), lpm(WRAP, WRAP, 0, dp(4), 0, 0));
         box.addView(banner, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         TextView msg = tv("Lesona isan'andro amin'ny teny malagasy, azo vakiana offline aorian'ny fanavaozana "
